@@ -3,11 +3,13 @@ import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { login } from '../api/auth'
 import { useAuth } from '../context/AuthContext'
+import { useParametres } from '../context/ParametresContext'
 
 export default function LoginPage() {
   const [form, setForm] = useState({ email: '', password: '' })
   const [loading, setLoading] = useState(false)
   const { signIn } = useAuth()
+  const { parametres } = useParametres()
   const navigate = useNavigate()
 
   const handleSubmit = async e => {
@@ -33,10 +35,13 @@ export default function LoginPage() {
         {/* Logo / Titre */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-white/20 mb-4">
-            <span className="text-3xl">💰</span>
+            {parametres.logo_url
+              ? <img src={parametres.logo_url} alt="logo" className="h-12 w-auto object-contain" />
+              : <span className="text-3xl">🏠</span>
+            }
           </div>
-          <h1 className="text-2xl font-bold text-white">CashFlow Manager</h1>
-          <p className="text-primary-200 text-sm mt-1">EPA_OUAGA — Gestion de caisse</p>
+          <h1 className="text-2xl font-bold text-white">{parametres.nom_entreprise || 'ResidenceApp'}</h1>
+          {parametres.slogan && <p className="text-primary-200 text-sm mt-1">{parametres.slogan}</p>}
         </div>
 
         <div className="card p-6 shadow-xl">

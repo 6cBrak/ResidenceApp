@@ -1,6 +1,8 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
 import { AuthProvider } from './context/AuthContext'
+import { ParametresProvider } from './context/ParametresContext'
+import ParametresPage from './pages/ParametresPage'
 import AppLayout from './components/layout/AppLayout'
 import LoginPage from './pages/LoginPage'
 import JournalPage from './pages/JournalPage'
@@ -12,6 +14,7 @@ import ReservationDetailPage from './pages/logements/ReservationDetailPage'
 export default function App() {
   return (
     <AuthProvider>
+      <ParametresProvider>
       <BrowserRouter>
         <Toaster
           position="top-right"
@@ -25,10 +28,12 @@ export default function App() {
             <Route path="logements" element={<LogementsPage />} />
             <Route path="logements/reservations/:id" element={<ReservationDetailPage />} />
             <Route path="admin/users" element={<UsersPage />} />
+            <Route path="parametres" element={<ParametresPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
+      </ParametresProvider>
     </AuthProvider>
   )
 }

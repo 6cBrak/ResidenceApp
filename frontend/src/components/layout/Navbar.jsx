@@ -2,9 +2,11 @@ import { useNavigate, Link, useLocation } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { logout } from '../../api/auth'
 import { useAuth } from '../../context/AuthContext'
+import { useParametres } from '../../context/ParametresContext'
 
 export default function Navbar() {
   const { user, signOut, isAdmin } = useAuth()
+  const { parametres } = useParametres()
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -38,8 +40,11 @@ export default function Navbar() {
     <nav className="bg-primary-800 border-b border-primary-900 px-4 py-2 flex items-center gap-4 sticky top-0 z-40">
       {/* Logo */}
       <Link to="/" className="flex items-center gap-2 mr-4">
-        <span className="text-xl">🏠</span>
-        <span className="font-bold text-white text-sm hidden sm:block">ResidenceApp</span>
+        {parametres.logo_url
+          ? <img src={parametres.logo_url} alt="logo" className="h-7 w-auto object-contain" />
+          : <span className="text-xl">🏠</span>
+        }
+        <span className="font-bold text-white text-sm hidden sm:block">{parametres.nom_entreprise || 'ResidenceApp'}</span>
       </Link>
 
       {/* Navigation */}
@@ -48,6 +53,7 @@ export default function Navbar() {
         {navLink('/tiers', 'Prestataires')}
         {navLink('/logements', 'Logements')}
         {isAdmin && navLink('/admin/users', 'Utilisateurs')}
+        {isAdmin && navLink('/parametres', 'Paramètres')}
       </div>
 
       {/* Spacer */}

@@ -1,9 +1,13 @@
+import io
+import os
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
-from django.db.models import Sum, Count, Q
+from django.db.models import Sum
 from django.utils import timezone
+from django.http import HttpResponse
+from django.template.loader import render_to_string
 
 from .models import TypeLogement, OptionLogement, Logement, Client, Reservation, Versement
 from .serializers import (
@@ -191,6 +195,71 @@ class ReservationViewSet(viewsets.ModelViewSet):
         reservation.statut = nouveau_statut
         reservation.save(update_fields=['statut', 'updated_at'])
         return Response(ReservationDetailSerializer(reservation, context={'request': request}).data)
+
+    @action(detail=True, methods=['get'], url_path=r'recu/(?P<versement_id>\d+)')
+    def recu(self, request, pk=None, versement_id=None):
+        reservation = self.get_object()
+        try:
+            versement = reservation.versements.get(pk=versement_id)
+        except Versement.DoesNotExist:
+            return Response({'detail': 'Versement introuvable.'}, status=404)
+        return _generer_recu_pdf(reservation, versement)
+
+    @action(detail=True, methods=['get'], url_path='facture')
+    def facture(self, request, pk=None):
+        reservation = self.get_object()
+        return _generer_facture_pdf(reservation)
+
+
+def _get_logo_path(params):
+    if params.logo:
+        return params.logo.path
+    return None
+
+
+def _generer_recu_pdf(reservation, versement):
+    from apps.parametres.models import Parametres
+    from xhtml2pdf import pisa
+    params = Parametres.get()
+    logo_path = _get_logo_path(params)
+    context = {
+        'reservation': reservation,
+        'versement': versement,
+        'params': params,
+        'logo_path': f'file:///{logo_path}'.replace('\\', '/') if logo_path else None,
+    }
+    html = render_to_string('logements/recu_versement.html', context)
+    buf = io.BytesIO()
+    pisa.CreatePDF(io.StringIO(html), dest=buf, encoding='utf-8')
+    buf.seek(0)
+    nom = f'recu_{versement.numero_recu}.pdf'
+    response = HttpResponse(buf.read(), content_type='application/pdf')
+    response['Content-Disposition'] = f'attachment; filename="{nom}"'
+    return response
+
+
+def _generer_facture_pdf(reservation):
+    from apps.parametres.models import Parametres
+    from xhtml2pdf import pisa
+    params = Parametres.get()
+    logo_path = _get_logo_path(params)
+    versements = reservation.versements.all().order_by('date_versement')
+    options_noms = ', '.join(o.nom for o in reservation.logement.options.all())
+    reservation.logement.options_detail = options_noms
+    context = {
+        'reservation': reservation,
+        'versements': versements,
+        'params': params,
+        'logo_path': f'file:///{logo_path}'.replace('\\', '/') if logo_path else None,
+    }
+    html = render_to_string('logements/facture_reservation.html', context)
+    buf = io.BytesIO()
+    pisa.CreatePDF(io.StringIO(html), dest=buf, encoding='utf-8')
+    buf.seek(0)
+    nom = f'facture_{reservation.numero}.pdf'
+    response = HttpResponse(buf.read(), content_type='application/pdf')
+    response['Content-Disposition'] = f'attachment; filename="{nom}"'
+    return response
 
 
 class VersementViewSet(viewsets.ModelViewSet):

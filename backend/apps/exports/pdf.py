@@ -2,6 +2,7 @@ import io
 from decimal import Decimal
 from django.template.loader import render_to_string
 from apps.operations.models import Operation, SoldeMois
+from apps.parametres.models import Parametres
 
 MOIS_FR = [
     '', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
@@ -30,7 +31,7 @@ def generate_pdf(mois: int, annee: int) -> bytes:
         'mois_label': MOIS_FR[mois],
         'mois': mois,
         'annee': annee,
-        'organisation': 'EPA_OUAGA',
+        'organisation': Parametres.get().nom_entreprise,
         'solde_reporte': solde_reporte,
         'total_entrees': total_entrees,
         'total_depenses': total_depenses,

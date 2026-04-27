@@ -18,7 +18,7 @@ timeout /t 3 /nobreak >nul
 echo        MySQL OK
 
 :: Demarrer Django + Waitress (sert API + frontend React)
-echo [2/2] Demarrage Django Waitress (port 8000)...
+echo [2/2] Demarrage Django Waitress (port 8001)...
 set ROOT=%~dp0
 set ROOT=%ROOT:~0,-1%
 start "Django ResidenceApp" cmd /k "cd /d "%ROOT%\backend" && "%ROOT%\.venv\Scripts\python.exe" waitress_server.py"
@@ -36,9 +36,9 @@ set LAN_IP=%LAN_IP: =%
 echo.
 echo  ========================================
 echo   Application disponible sur :
-echo   Ce PC     : http://localhost:8000
-echo   Reseau    : http://%LAN_IP%:8000
+echo   Ce PC     : http://localhost:8001
+echo   Reseau    : http://%LAN_IP%:8001
 echo  ========================================
 echo.
-start "" "http://localhost:8000"
+start "" "http://localhost:8001"
 pause

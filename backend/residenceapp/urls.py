@@ -21,6 +21,7 @@ urlpatterns = [
     path('api/v1/fichiers/', include('apps.fichiers.urls')),
     path('api/v1/exports/', include('apps.exports.urls')),
     path('api/v1/', include('apps.logements.urls')),
+    path('api/v1/parametres/', include('apps.parametres.urls')),
     re_path(r'^(?!api/|admin/|media/|static/).*$', react_index),
 ]
 

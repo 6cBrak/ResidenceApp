@@ -28,6 +28,7 @@ INSTALLED_APPS = [
     'apps.fichiers',
     'apps.exports',
     'apps.logements',
+    'apps.parametres',
 ]
 
 MIDDLEWARE = [

@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { getReservation, changerStatutReservation } from '../../api/logements'
+import api from '../../api/axios'
 import { useAuth } from '../../context/AuthContext'
 import VersementModal from '../../components/logements/VersementModal'
 
@@ -60,6 +61,16 @@ export default function ReservationDetailPage() {
   if (loading) return <div className="p-8 text-center text-gray-400">Chargement…</div>
   if (!reservation) return null
 
+  const telechargerPdf = async (url, nom) => {
+    try {
+      const resp = await api.get(url, { responseType: 'blob' })
+      const href = URL.createObjectURL(resp.data)
+      const a = document.createElement('a')
+      a.href = href; a.download = nom; a.click()
+      URL.revokeObjectURL(href)
+    } catch { toast.error('Erreur génération PDF.') }
+  }
+
   const r = reservation
   const transitions = {
     EN_ATTENTE: ['CONFIRMEE', 'ANNULEE'],
@@ -74,14 +85,24 @@ export default function ReservationDetailPage() {
   return (
     <div className="space-y-5 max-w-4xl">
       {/* En-tête */}
-      <div className="flex items-center gap-3">
-        <button onClick={() => navigate('/logements')} className="text-gray-400 hover:text-gray-600 text-sm">
-          ← Retour
-        </button>
-        <h1 className="text-xl font-bold text-gray-900">{r.numero}</h1>
-        <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${STATUT_COLORS[r.statut]}`}>
-          {STATUT_LABELS[r.statut]}
-        </span>
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-3">
+          <button onClick={() => navigate('/logements')} className="text-gray-400 hover:text-gray-600 text-sm">
+            ← Retour
+          </button>
+          <h1 className="text-xl font-bold text-gray-900">{r.numero}</h1>
+          <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${STATUT_COLORS[r.statut]}`}>
+            {STATUT_LABELS[r.statut]}
+          </span>
+        </div>
+        <div className="flex gap-2">
+          <button
+            onClick={() => telechargerPdf(`/reservations/${r.id}/facture/`, `facture_${r.numero}.pdf`)}
+            className="btn-secondary text-xs"
+          >
+            📄 Facture PDF
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -210,6 +231,15 @@ export default function ReservationDetailPage() {
                   </td>
                   <td className="px-4 py-2 text-xs text-gray-500">{v.notes || '—'}</td>
                   <td className="px-4 py-2 text-xs text-gray-500">{v.created_by_nom}</td>
+                  <td className="px-4 py-2">
+                    <button
+                      onClick={() => telechargerPdf(`/reservations/${r.id}/recu/${v.id}/`, `recu_${v.numero_recu}.pdf`)}
+                      className="text-xs text-primary-600 hover:underline"
+                      title="Télécharger le reçu"
+                    >
+                      🧾 Reçu
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>

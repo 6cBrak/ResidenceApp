@@ -7,6 +7,7 @@ from openpyxl.styles import (
 from openpyxl.utils import get_column_letter
 
 from apps.operations.models import Operation, SoldeMois
+from apps.parametres.models import Parametres
 
 MOIS_FR = [
     '', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
@@ -43,7 +44,7 @@ def generate_excel(mois: int, annee: int) -> io.BytesIO:
     # --- Organisation ---
     ws.merge_cells('A2:G2')
     org = ws['A2']
-    org.value = 'EPA_OUAGA'
+    org.value = Parametres.get().nom_entreprise
     org.font = Font(bold=True, size=11)
     org.alignment = Alignment(horizontal='center')
 

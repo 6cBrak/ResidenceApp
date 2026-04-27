@@ -3,6 +3,7 @@ import toast from 'react-hot-toast'
 import { getOperations, getSolde, deleteOperation, cloturerMois } from '../api/operations'
 import { exportExcel, exportPdf } from '../api/exports'
 import { useAuth } from '../context/AuthContext'
+import { useParametres } from '../context/ParametresContext'
 import MonthNav from '../components/journal/MonthNav'
 import SoldeBar from '../components/journal/SoldeBar'
 import OperationRow from '../components/journal/OperationRow'
@@ -32,6 +33,7 @@ export default function JournalPage() {
   const [deleteModal, setDeleteModal] = useState({ open: false, op: null })
   const [clotureModal, setClotureModal] = useState(false)
   const { isAdmin } = useAuth()
+  const { parametres } = useParametres()
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -95,7 +97,7 @@ export default function JournalPage() {
           <h1 className="text-lg font-bold text-gray-800">
             Journal de caisse — <span className="text-primary-700">{MOIS[mois]} {annee}</span>
           </h1>
-          <p className="text-xs text-gray-500">EPA_OUAGA</p>
+          <p className="text-xs text-gray-500">{parametres?.nom_entreprise}</p>
         </div>
         <MonthNav mois={mois} annee={annee} onPrev={prevMonth} onNext={nextMonth} isCloture={solde?.is_cloture} />
         <div className="flex items-center gap-2 flex-wrap">
