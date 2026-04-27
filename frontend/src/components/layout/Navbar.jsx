@@ -38,15 +38,15 @@ export default function Navbar() {
     <nav className="bg-primary-800 border-b border-primary-900 px-4 py-2 flex items-center gap-4 sticky top-0 z-40">
       {/* Logo */}
       <Link to="/" className="flex items-center gap-2 mr-4">
-        <span className="text-xl">💰</span>
-        <span className="font-bold text-white text-sm hidden sm:block">CashFlow</span>
+        <span className="text-xl">🏠</span>
+        <span className="font-bold text-white text-sm hidden sm:block">ResidenceApp</span>
       </Link>
 
       {/* Navigation */}
       <div className="flex items-center gap-1">
         {navLink('/', 'Journal')}
         {navLink('/tiers', 'Prestataires')}
-        {navLink('/formations', 'Formations')}
+        {navLink('/logements', 'Logements')}
         {isAdmin && navLink('/admin/users', 'Utilisateurs')}
       </div>
 
