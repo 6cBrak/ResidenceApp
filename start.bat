@@ -1,9 +1,9 @@
 @echo off
-title CashFlow Manager — Demarrage
+title ResidenceApp — Demarrage
 color 0A
 echo.
 echo  ========================================
-echo   CashFlow Manager EPA_OUAGA
+echo   ResidenceApp — Maison d'hotes
 echo   Demarrage des services...
 echo  ========================================
 echo.
@@ -21,7 +21,7 @@ echo        MySQL OK
 echo [2/2] Demarrage Django Waitress (port 8000)...
 set ROOT=%~dp0
 set ROOT=%ROOT:~0,-1%
-start "Django CashFlow" cmd /k "cd /d "%ROOT%\backend" && "%ROOT%\.venv\Scripts\python.exe" waitress_server.py"
+start "Django ResidenceApp" cmd /k "cd /d "%ROOT%\backend" && "%ROOT%\.venv\Scripts\python.exe" waitress_server.py"
 timeout /t 4 /nobreak >nul
 echo        Django OK
 

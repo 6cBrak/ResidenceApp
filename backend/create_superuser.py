@@ -4,16 +4,16 @@ import os
 import sys
 import django
 
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'cashflow.settings')
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'residenceapp.settings')
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 django.setup()
 
 from apps.authentication.models import User
 
-EMAIL = 'admin@cashflow.local'
+EMAIL = 'admin@residenceapp.local'
 PASSWORD = 'Admin@2024!'
-FULL_NAME = 'Administrateur EPA_OUAGA'
+FULL_NAME = 'Administrateur ResidenceApp'
 
 if User.objects.filter(email=EMAIL).exists():
     print(f'[OK] Superuser "{EMAIL}" existe deja.')
