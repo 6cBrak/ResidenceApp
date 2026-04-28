@@ -1,3 +1,12 @@
+# ── Stage 1 : build React ───────────────────────────────────────────────────
+FROM node:20-slim AS frontend-builder
+WORKDIR /frontend
+COPY frontend/package*.json ./
+RUN npm ci
+COPY frontend/ .
+RUN npm run build
+
+# ── Stage 2 : Django ─────────────────────────────────────────────────────────
 FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
@@ -19,7 +28,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY backend/ .
 
-RUN mkdir -p media staticfiles static /frontend/dist
+COPY --from=frontend-builder /frontend/dist /frontend/dist
+
+RUN mkdir -p media staticfiles static
 
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
