@@ -67,7 +67,6 @@ class LogementViewSet(viewsets.ModelViewSet):
         ).prefetch_related('options')
 
         if date_arrivee and date_depart:
-            # Exclut logements avec réservations actives qui chevauchent la période
             occupes = Reservation.objects.filter(
                 statut__in=['EN_ATTENTE', 'CONFIRMEE', 'EN_COURS'],
                 date_arrivee__lt=date_depart,
@@ -77,6 +76,53 @@ class LogementViewSet(viewsets.ModelViewSet):
 
         serializer = self.get_serializer(qs, many=True)
         return Response(serializer.data)
+
+    @action(detail=False, methods=['get'], url_path='stats-par-type')
+    def stats_par_type(self, request):
+        """Comptage des logements par type, avec disponibilité réelle si période fournie."""
+        date_debut = request.query_params.get('date_debut')
+        date_fin = request.query_params.get('date_fin')
+
+        types = TypeLogement.objects.filter(is_active=True).order_by('nom')
+        result = []
+
+        for t in types:
+            logements = Logement.objects.filter(type_logement=t, is_active=True)
+            total = logements.count()
+            if total == 0:
+                continue
+            maintenance = logements.filter(statut='MAINTENANCE').count()
+
+            if date_debut and date_fin:
+                occupes_ids = set(Reservation.objects.filter(
+                    statut__in=['EN_ATTENTE', 'CONFIRMEE', 'EN_COURS'],
+                    date_arrivee__lt=date_fin,
+                    date_depart__gt=date_debut,
+                    logement__type_logement=t,
+                    logement__is_active=True,
+                ).values_list('logement_id', flat=True))
+                maintenance_ids = set(logements.filter(statut='MAINTENANCE').values_list('id', flat=True))
+                indispo = occupes_ids | maintenance_ids
+                disponible = max(0, total - len(indispo))
+                result.append({
+                    'id': t.id, 'nom': t.nom, 'total': total,
+                    'disponible': disponible,
+                    'indisponible': len(occupes_ids - maintenance_ids),
+                    'maintenance': maintenance,
+                    'periode_filtre': True,
+                })
+            else:
+                disponible = logements.filter(statut='DISPONIBLE').count()
+                occupe = logements.filter(statut='OCCUPE').count()
+                result.append({
+                    'id': t.id, 'nom': t.nom, 'total': total,
+                    'disponible': disponible,
+                    'indisponible': occupe,
+                    'maintenance': maintenance,
+                    'periode_filtre': False,
+                })
+
+        return Response(result)
 
 
 class ClientViewSet(viewsets.ModelViewSet):
@@ -96,12 +142,15 @@ class ReservationViewSet(viewsets.ModelViewSet):
         qs = Reservation.objects.select_related(
             'logement__type_logement', 'client', 'created_by'
         ).prefetch_related('versements')
-        annee = self.request.query_params.get('annee')
-        mois = self.request.query_params.get('mois')
-        if annee:
-            qs = qs.filter(date_arrivee__year=annee)
-        if mois:
-            qs = qs.filter(date_arrivee__month=mois)
+        p = self.request.query_params
+        if p.get('annee'):
+            qs = qs.filter(date_arrivee__year=p['annee'])
+        if p.get('mois'):
+            qs = qs.filter(date_arrivee__month=p['mois'])
+        if p.get('date_debut'):
+            qs = qs.filter(date_depart__gte=p['date_debut'])
+        if p.get('date_fin'):
+            qs = qs.filter(date_arrivee__lte=p['date_fin'])
         return qs
 
     def get_serializer_class(self):

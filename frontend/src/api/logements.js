@@ -32,6 +32,7 @@ export const updateReservation = (id, data) => api.patch(`/reservations/${id}/`,
 export const deleteReservation = (id) => api.delete(`/reservations/${id}/`)
 export const changerStatutReservation = (id, statut) => api.patch(`/reservations/${id}/statut/`, { statut })
 export const getStatsReservations = (params = {}) => api.get('/reservations/stats/', { params })
+export const getStatsParType = (params = {}) => api.get('/logements/stats-par-type/', { params })
 
 // Versements
 export const getVersements = (params = {}) => api.get('/versements/', { params })

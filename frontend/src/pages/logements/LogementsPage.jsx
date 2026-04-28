@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { getReservations, getStatsReservations, changerStatutReservation } from '../../api/logements'
+import { getReservations, getStatsReservations, getStatsParType, changerStatutReservation } from '../../api/logements'
 import { useAuth } from '../../context/AuthContext'
 import ReservationModal from '../../components/logements/ReservationModal'
 import LogementModal from '../../components/logements/LogementModal'
@@ -22,16 +22,20 @@ const STATUT_COLORS = {
 }
 
 const fmt = (n) => Number(n || 0).toLocaleString('fr-FR')
-const today = () => new Date().toISOString().slice(0, 10)
+const isDepasse = (r) =>
+  r.statut === 'EN_COURS' && new Date(r.date_depart) < new Date(new Date().toDateString())
 
 export default function LogementsPage() {
   const { isAdmin } = useAuth()
   const navigate = useNavigate()
   const [reservations, setReservations] = useState([])
   const [stats, setStats] = useState(null)
+  const [statsParType, setStatsParType] = useState([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [filtreStatut, setFiltreStatut] = useState('')
+  const [dateDebut, setDateDebut] = useState('')
+  const [dateFin, setDateFin] = useState('')
   const [showReservation, setShowReservation] = useState(false)
   const [showLogement, setShowLogement] = useState(false)
 
@@ -43,18 +47,27 @@ export default function LogementsPage() {
       const params = {}
       if (search) params.search = search
       if (filtreStatut) params.statut = filtreStatut
-      const [resRes, statsRes] = await Promise.all([
+      if (dateDebut) params.date_debut = dateDebut
+      if (dateFin) params.date_fin = dateFin
+
+      const typeParams = {}
+      if (dateDebut) typeParams.date_debut = dateDebut
+      if (dateFin) typeParams.date_fin = dateFin
+
+      const [resRes, statsRes, typeRes] = await Promise.all([
         getReservations(params),
         getStatsReservations({ annee }),
+        getStatsParType(typeParams),
       ])
       setReservations(resRes.data.results || resRes.data)
       setStats(statsRes.data)
+      setStatsParType(typeRes.data)
     } catch {
       toast.error('Erreur de chargement.')
     } finally {
       setLoading(false)
     }
-  }, [search, filtreStatut, annee])
+  }, [search, filtreStatut, dateDebut, dateFin, annee])
 
   useEffect(() => { load() }, [load])
 
@@ -68,6 +81,8 @@ export default function LogementsPage() {
       toast.error(err.response?.data?.detail || 'Erreur.')
     }
   }
+
+  const clearDates = () => { setDateDebut(''); setDateFin('') }
 
   return (
     <div className="space-y-5">
@@ -89,7 +104,7 @@ export default function LogementsPage() {
         </div>
       </div>
 
-      {/* Statistiques */}
+      {/* Statistiques annuelles */}
       {stats && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
@@ -106,21 +121,86 @@ export default function LogementsPage() {
         </div>
       )}
 
+      {/* Disponibilité par type */}
+      {statsParType.length > 0 && (
+        <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-4">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-sm font-semibold text-gray-700">
+              Disponibilité par type
+              {(dateDebut || dateFin) && (
+                <span className="ml-2 text-xs font-normal text-primary-600">
+                  {dateDebut && dateFin
+                    ? `du ${new Date(dateDebut).toLocaleDateString('fr-FR')} au ${new Date(dateFin).toLocaleDateString('fr-FR')}`
+                    : dateDebut ? `à partir du ${new Date(dateDebut).toLocaleDateString('fr-FR')}`
+                    : `jusqu'au ${new Date(dateFin).toLocaleDateString('fr-FR')}`}
+                </span>
+              )}
+            </h2>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            {statsParType.map(t => (
+              <div key={t.id} className="border border-gray-100 rounded-lg p-3 bg-gray-50">
+                <div className="text-xs font-semibold text-gray-700 mb-2 truncate" title={t.nom}>{t.nom}</div>
+                <div className="flex gap-2 flex-wrap">
+                  <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-green-100 text-green-800 font-medium">
+                    <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block" />
+                    {t.disponible} dispo
+                  </span>
+                  {t.indisponible > 0 && (
+                    <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-medium">
+                      <span className="w-1.5 h-1.5 rounded-full bg-red-500 inline-block" />
+                      {t.indisponible} occupé{t.indisponible > 1 ? 's' : ''}
+                    </span>
+                  )}
+                  {t.maintenance > 0 && (
+                    <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-700 font-medium">
+                      {t.maintenance} maint.
+                    </span>
+                  )}
+                </div>
+                <div className="text-xs text-gray-400 mt-1.5">{t.total} chambre{t.total > 1 ? 's' : ''} au total</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Filtres */}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 items-center">
         <input
           type="search"
-          className="input w-64 text-sm"
+          className="input w-56 text-sm"
           placeholder="N° réservation, client, logement…"
           value={search}
           onChange={e => setSearch(e.target.value)}
         />
-        <select className="input w-44 text-sm" value={filtreStatut} onChange={e => setFiltreStatut(e.target.value)}>
+        <select className="input w-40 text-sm" value={filtreStatut} onChange={e => setFiltreStatut(e.target.value)}>
           <option value="">Tous les statuts</option>
           {Object.entries(STATUT_LABELS).map(([k, v]) => (
             <option key={k} value={k}>{v}</option>
           ))}
         </select>
+        <div className="flex items-center gap-1.5 text-sm text-gray-600">
+          <span className="text-xs text-gray-500">Du</span>
+          <input
+            type="date"
+            className="input text-sm w-36"
+            value={dateDebut}
+            onChange={e => setDateDebut(e.target.value)}
+          />
+          <span className="text-xs text-gray-500">Au</span>
+          <input
+            type="date"
+            className="input text-sm w-36"
+            value={dateFin}
+            onChange={e => setDateFin(e.target.value)}
+          />
+          {(dateDebut || dateFin) && (
+            <button onClick={clearDates} className="text-xs text-gray-400 hover:text-red-500 ml-1" title="Effacer les dates">
+              ✕
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Tableau */}
@@ -158,13 +238,18 @@ export default function LogementsPage() {
                   <tr
                     key={r.id}
                     onClick={() => navigate(`/logements/reservations/${r.id}`)}
-                    className="hover:bg-primary-50 cursor-pointer transition-colors"
+                    className={`cursor-pointer transition-colors ${isDepasse(r) ? 'bg-red-50 hover:bg-red-100' : 'hover:bg-primary-50'}`}
                   >
                     <td className="px-4 py-3">
                       <div className="font-mono text-xs font-semibold text-primary-700">{r.numero}</div>
                       <div className="text-xs text-gray-400">
                         {new Date(r.created_at).toLocaleDateString('fr-FR')}
                       </div>
+                      {isDepasse(r) && (
+                        <span className="inline-block mt-1 px-1.5 py-0.5 bg-red-100 text-red-700 text-xs font-semibold rounded">
+                          ⚠ Départ dépassé
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       <div className="font-medium">{r.logement_nom}</div>
