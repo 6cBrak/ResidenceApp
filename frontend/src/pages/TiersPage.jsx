@@ -10,7 +10,7 @@ export default function TiersPage() {
   const [search, setSearch] = useState('')
   const [modal, setModal] = useState({ open: false, tiers: null })
   const [confirmModal, setConfirmModal] = useState({ open: false, tiers: null })
-  const [form, setForm] = useState({ nom: '' })
+  const [form, setForm] = useState({ nom: '', telephone: '', ville: '' })
   const [saving, setSaving] = useState(false)
 
   const load = useCallback(async () => {
@@ -28,12 +28,12 @@ export default function TiersPage() {
   useEffect(() => { load() }, [load])
 
   const openCreate = () => {
-    setForm({ nom: '' })
+    setForm({ nom: '', telephone: '', ville: '' })
     setModal({ open: true, tiers: null })
   }
 
   const openEdit = t => {
-    setForm({ nom: t.nom })
+    setForm({ nom: t.nom, telephone: t.telephone || '', ville: t.ville || '' })
     setModal({ open: true, tiers: t })
   }
 
@@ -92,6 +92,8 @@ export default function TiersPage() {
           <thead>
             <tr className="bg-primary-800 text-white text-xs uppercase">
               <th className="px-4 py-3 text-left">Nom</th>
+              <th className="px-4 py-3 text-left">Téléphone</th>
+              <th className="px-4 py-3 text-left">Ville</th>
               <th className="px-4 py-3 text-center">Statut</th>
               <th className="px-4 py-3 text-center">Créé le</th>
               <th className="px-4 py-3 text-center">Actions</th>
@@ -99,13 +101,15 @@ export default function TiersPage() {
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={4} className="text-center py-8 text-gray-400">Chargement…</td></tr>
+              <tr><td colSpan={6} className="text-center py-8 text-gray-400">Chargement…</td></tr>
             ) : list.length === 0 ? (
-              <tr><td colSpan={4} className="text-center py-8 text-gray-400">Aucun prestataire.</td></tr>
+              <tr><td colSpan={6} className="text-center py-8 text-gray-400">Aucun prestataire.</td></tr>
             ) : (
               list.map(t => (
                 <tr key={t.id} className="border-b hover:bg-gray-50">
                   <td className="px-4 py-2 font-medium text-gray-800">{t.nom}</td>
+                  <td className="px-4 py-2 text-sm text-gray-600">{t.telephone || '—'}</td>
+                  <td className="px-4 py-2 text-sm text-gray-600">{t.ville || '—'}</td>
                   <td className="px-4 py-2 text-center">
                     <span className={`inline-block px-2 py-0.5 text-xs rounded-full font-medium ${t.is_active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
                       {t.is_active ? 'Actif' : 'Inactif'}
@@ -142,7 +146,23 @@ export default function TiersPage() {
             <input type="text" required autoFocus className="input"
               placeholder="Nom du prestataire ou client"
               value={form.nom}
-              onChange={e => setForm({ nom: e.target.value })} />
+              onChange={e => setForm(f => ({ ...f, nom: e.target.value }))} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="label">Téléphone</label>
+              <input type="text" className="input"
+                placeholder="ex: 70 00 00 00"
+                value={form.telephone}
+                onChange={e => setForm(f => ({ ...f, telephone: e.target.value }))} />
+            </div>
+            <div>
+              <label className="label">Ville</label>
+              <input type="text" className="input"
+                placeholder="ex: Ouagadougou"
+                value={form.ville}
+                onChange={e => setForm(f => ({ ...f, ville: e.target.value }))} />
+            </div>
           </div>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setModal({ open: false, tiers: null })} className="btn-secondary">Annuler</button>

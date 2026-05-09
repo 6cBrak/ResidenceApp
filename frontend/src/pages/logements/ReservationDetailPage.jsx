@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { getReservation, changerStatutReservation } from '../../api/logements'
+import { getReservation, changerStatutReservation, getHistoriqueReservation } from '../../api/logements'
 import api from '../../api/axios'
 import { useAuth } from '../../context/AuthContext'
 import VersementModal from '../../components/logements/VersementModal'
@@ -21,20 +21,33 @@ const TYPE_VERSEMENT_LABELS = { ACOMPTE: 'Acompte', SOLDE: 'Solde', PAIEMENT: 'P
 
 const fmt = (n) => Number(n || 0).toLocaleString('fr-FR')
 const fmtDate = (d) => d ? new Date(d).toLocaleDateString('fr-FR') : '—'
+const fmtDateHeure = (d) => d ? new Date(d).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '—'
+
+const ACTION_ICONS = {
+  CREATION: '🟢',
+  STATUT: '🔄',
+  VERSEMENT: '💰',
+  MODIFICATION: '✏️',
+}
 
 export default function ReservationDetailPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { isAdmin } = useAuth()
   const [reservation, setReservation] = useState(null)
+  const [historique, setHistorique] = useState([])
   const [loading, setLoading] = useState(true)
   const [showVersement, setShowVersement] = useState(false)
   const [changingStatut, setChangingStatut] = useState(false)
 
   const load = useCallback(async () => {
     try {
-      const { data } = await getReservation(id)
-      setReservation(data)
+      const [resData, histData] = await Promise.all([
+        getReservation(id),
+        getHistoriqueReservation(id),
+      ])
+      setReservation(resData.data)
+      setHistorique(histData.data)
     } catch {
       toast.error('Réservation introuvable.')
       navigate('/logements')
@@ -148,6 +161,11 @@ export default function ReservationDetailPage() {
         <div className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm">
           <h2 className="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">💰 Paiements</h2>
           <dl className="space-y-1.5 text-sm">
+            <Row label="Prix/nuit × nuits" value={`${fmt(r.prix_nuit_applique)} × ${r.nombre_nuits} = ${fmt(r.montant_brut)} FCFA`} />
+            {Number(r.montant_remise) > 0 && (
+              <Row label={`Remise (${r.remise_type === 'POURCENTAGE' ? r.remise_valeur + '%' : 'fixe'})`}
+                value={<span className="text-green-700 font-semibold">− {fmt(r.montant_remise)} FCFA</span>} />
+            )}
             <Row label="Total dû" value={<span className="font-semibold">{fmt(r.montant_total)} FCFA</span>} />
             <Row label="Total versé" value={<span className="text-green-700 font-semibold">{fmt(r.total_verse)} FCFA</span>} />
             <Row label="Reste à payer" value={
@@ -244,6 +262,30 @@ export default function ReservationDetailPage() {
               ))}
             </tbody>
           </table>
+        )}
+      </div>
+
+      {/* Historique des actions */}
+      <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+        <div className="px-4 py-3 border-b border-gray-200">
+          <h2 className="text-sm font-semibold text-gray-700">Historique des actions</h2>
+        </div>
+        {historique.length === 0 ? (
+          <div className="p-6 text-center text-gray-400 text-sm">Aucune activité enregistrée.</div>
+        ) : (
+          <ul className="divide-y divide-gray-100">
+            {historique.map(h => (
+              <li key={h.id} className="px-4 py-3 flex items-start gap-3">
+                <span className="text-base mt-0.5">{ACTION_ICONS[h.action] ?? '•'}</span>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm text-gray-800">{h.description}</p>
+                  <p className="text-xs text-gray-400 mt-0.5">
+                    {h.user_nom} — {fmtDateHeure(h.created_at)}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
 

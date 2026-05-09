@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<style>
+  @page { size: A4; margin: 2cm; }
+  body { font-family: Arial, sans-serif; font-size: 11px; color: #1a1a1a; margin: 0; }
+  .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #1e40af; padding-bottom: 12px; margin-bottom: 16px; }
+  .header-left h1 { font-size: 22px; color: #1e40af; margin: 0 0 2px 0; font-weight: 900; }
+  .header-left p { margin: 1px 0; font-size: 9px; color: #555; }
+  .header-right { text-align: right; font-size: 9px; color: #555; }
+  .logo { max-height: 60px; max-width: 130px; }
+  .facture-title { text-align: center; background: #1e40af; color: white; padding: 8px; font-size: 15px; font-weight: bold; letter-spacing: 2px; margin-bottom: 16px; }
+  .facture-meta { display: flex; justify-content: space-between; margin-bottom: 14px; }
+  .facture-meta div { font-size: 10px; }
+  .facture-meta .meta-label { color: #888; }
+  .facture-meta .meta-value { font-weight: bold; color: #111; }
+  table.info { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+  table.info td { padding: 5px 8px; border: 1px solid #e5e7eb; font-size: 11px; }
+  table.info td.label { background: #dbeafe; font-weight: bold; width: 35%; color: #1e3a8a; }
+  table.vers { width: 100%; border-collapse: collapse; margin: 12px 0; }
+  table.vers th { background: #1e40af; color: white; padding: 5px 8px; font-size: 10px; text-align: left; }
+  table.vers td { padding: 4px 8px; border: 1px solid #e5e7eb; font-size: 10px; }
+  table.vers tr:nth-child(even) { background: #f9fafb; }
+  .totaux { margin-top: 14px; }
+  .totaux table { width: 50%; margin-left: auto; border-collapse: collapse; }
+  .totaux td { padding: 5px 8px; border: 1px solid #e5e7eb; font-size: 11px; }
+  .totaux td.label { background: #f9fafb; font-weight: bold; }
+  .totaux tr.total-final td { background: #1e40af; color: white; font-weight: bold; font-size: 13px; }
+  .footer { margin-top: 20px; display: flex; justify-content: space-between; }
+  .signature-box { text-align: center; }
+  .signature-box .line { border-top: 1px solid #333; width: 140px; margin: 35px auto 5px; }
+  .signature-box p { font-size: 9px; color: #555; margin: 0; }
+  .footer-note { text-align: center; margin-top: 20px; font-size: 9px; color: #888; border-top: 1px solid #e5e7eb; padding-top: 10px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 9px; font-weight: bold; }
+  .badge-green { background: #d1fae5; color: #065f46; }
+  .badge-yellow { background: #fef3c7; color: #92400e; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    {% if params.logo %}
+      <img src="{{ logo_path }}" class="logo" alt="logo">
+    {% else %}
+      <h1>{{ params.nom_entreprise }}</h1>
+    {% endif %}
+    {% if params.slogan %}<p><em>{{ params.slogan }}</em></p>{% endif %}
+    {% if params.adresse %}<p>{{ params.adresse }}</p>{% endif %}
+  </div>
+  <div class="header-right">
+    {% if params.telephone %}<p>Tél : {{ params.telephone }}</p>{% endif %}
+    {% if params.email %}<p>{{ params.email }}</p>{% endif %}
+    {% if params.logo %}<p style="font-weight:bold;font-size:11px;color:#1e40af;">{{ params.nom_entreprise }}</p>{% endif %}
+  </div>
+</div>
+
+<div class="facture-title">FACTURE DE LOCATION — VÉHICULE</div>
+
+<div class="facture-meta">
+  <div>
+    <span class="meta-label">N° Location : </span>
+    <span class="meta-value">{{ location.numero }}</span>
+  </div>
+  <div>
+    <span class="meta-label">Date d'émission : </span>
+    <span class="meta-value">{% now "d/m/Y" %}</span>
+  </div>
+</div>
+
+<table class="info">
+  <tr>
+    <td class="label">Client</td>
+    <td>{{ location.client.nom_complet }}</td>
+  </tr>
+  <tr>
+    <td class="label">Téléphone</td>
+    <td>{{ location.client.telephone }}</td>
+  </tr>
+  {% if location.client.email %}
+  <tr>
+    <td class="label">Email</td>
+    <td>{{ location.client.email }}</td>
+  </tr>
+  {% endif %}
+  <tr>
+    <td class="label">Véhicule</td>
+    <td>{{ location.voiture.marque }} {{ location.voiture.modele }} — {{ location.voiture.type_voiture.nom }}</td>
+  </tr>
+  <tr>
+    <td class="label">Immatriculation</td>
+    <td>{{ location.voiture.immatriculation }}</td>
+  </tr>
+  <tr>
+    <td class="label">Période de location</td>
+    <td>{{ location.date_depart|date:"d/m/Y" }} → {{ location.date_retour|date:"d/m/Y" }}</td>
+  </tr>
+  <tr>
+    <td class="label">Durée</td>
+    <td>{{ location.nombre_jours }} jour(s)</td>
+  </tr>
+  <tr>
+    <td class="label">Prix/jour (zone)</td>
+    <td>{{ location.prix_jour_applique|floatformat:0 }} FCFA</td>
+  </tr>
+  {% if location.avec_chauffeur and location.frais_chauffeur_applique %}
+  <tr>
+    <td class="label">Frais chauffeur/jour</td>
+    <td>+ {{ location.frais_chauffeur_applique|floatformat:0 }} FCFA</td>
+  </tr>
+  {% endif %}
+  <tr>
+    <td class="label">Prix/jour total</td>
+    <td>{{ location.prix_jour_total|floatformat:0 }} FCFA</td>
+  </tr>
+  <tr>
+    <td class="label">Zone</td>
+    <td>{{ location.get_zone_display }}</td>
+  </tr>
+  <tr>
+    <td class="label">Chauffeur</td>
+    <td>{% if location.avec_chauffeur %}Avec chauffeur{% else %}Sans chauffeur{% endif %}</td>
+  </tr>
+  <tr>
+    <td class="label">Statut</td>
+    <td>{{ location.get_statut_display }}</td>
+  </tr>
+</table>
+
+{% if versements %}
+<div style="font-size:11px;font-weight:bold;color:#1e3a8a;margin-bottom:6px;">Détail des versements</div>
+<table class="vers">
+  <thead>
+    <tr>
+      <th>N° Reçu</th>
+      <th>Date</th>
+      <th>Type</th>
+      <th>Montant (FCFA)</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for v in versements %}
+    <tr>
+      <td>{{ v.numero_recu }}</td>
+      <td>{{ v.date_versement|date:"d/m/Y" }}</td>
+      <td>{{ v.get_type_versement_display }}</td>
+      <td style="text-align:right;font-weight:bold;">{{ v.montant|floatformat:0 }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+<div class="totaux">
+  <table>
+    <tr>
+      <td class="label">Sous-total</td>
+      <td style="text-align:right;">{{ location.montant_brut|floatformat:0 }} FCFA</td>
+    </tr>
+    {% if location.montant_remise %}
+    <tr>
+      <td class="label">Remise accordée</td>
+      <td style="text-align:right;color:#059669;">− {{ location.montant_remise|floatformat:0 }} FCFA</td>
+    </tr>
+    {% endif %}
+    <tr>
+      <td class="label">Total dû</td>
+      <td style="text-align:right;font-weight:bold;">{{ location.montant_total|floatformat:0 }} FCFA</td>
+    </tr>
+    <tr>
+      <td class="label">Total versé</td>
+      <td style="text-align:right;color:#16a34a;font-weight:bold;">{{ location.total_verse|floatformat:0 }} FCFA</td>
+    </tr>
+    <tr class="total-final">
+      <td>Reste à payer</td>
+      <td style="text-align:right;">{{ location.reste_a_payer|floatformat:0 }} FCFA</td>
+    </tr>
+  </table>
+</div>
+
+{% if location.notes %}
+<p style="margin-top:12px;font-size:10px;color:#555;"><strong>Notes :</strong> {{ location.notes }}</p>
+{% endif %}
+
+<div class="footer">
+  <div class="signature-box">
+    <div class="line"></div>
+    <p>Signature du client</p>
+  </div>
+  <div class="signature-box">
+    <div class="line"></div>
+    <p>Cachet &amp; Signature</p>
+  </div>
+</div>
+
+<div class="footer-note">
+  Merci de votre confiance.<br>
+  {{ params.nom_entreprise }}{% if params.adresse %} — {{ params.adresse }}{% endif %}
+</div>
+
+</body>
+</html>

@@ -9,11 +9,11 @@ from django.utils import timezone
 from django.http import HttpResponse
 from django.template.loader import render_to_string
 
-from .models import TypeLogement, OptionLogement, Logement, Client, Reservation, Versement
+from .models import TypeLogement, OptionLogement, Logement, Client, Reservation, Versement, HistoriqueReservation
 from .serializers import (
     TypeLogementSerializer, OptionLogementSerializer, LogementSerializer,
     ClientSerializer, ReservationListSerializer, ReservationDetailSerializer,
-    VersementSerializer,
+    VersementSerializer, HistoriqueReservationSerializer,
 )
 from apps.authentication.permissions import IsAdmin
 
@@ -158,6 +158,33 @@ class ReservationViewSet(viewsets.ModelViewSet):
             return ReservationDetailSerializer
         return ReservationListSerializer
 
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        reservation = serializer.save()
+        HistoriqueReservation.objects.create(
+            reservation=reservation,
+            action='CREATION',
+            description='Réservation créée',
+            user=request.user,
+        )
+        headers = self.get_success_headers(serializer.data)
+        return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop('partial', False)
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        reservation = serializer.save()
+        HistoriqueReservation.objects.create(
+            reservation=reservation,
+            action='MODIFICATION',
+            description='Réservation modifiée',
+            user=request.user,
+        )
+        return Response(serializer.data)
+
     def destroy(self, request, *args, **kwargs):
         reservation = self.get_object()
         if reservation.statut in ['EN_COURS', 'TERMINEE']:
@@ -241,9 +268,23 @@ class ReservationViewSet(viewsets.ModelViewSet):
             reservation.logement.statut = 'DISPONIBLE'
             reservation.logement.save(update_fields=['statut'])
 
+        ancien_statut_display = dict(Reservation.STATUT_CHOICES).get(reservation.statut, reservation.statut)
+        nouveau_statut_display = dict(Reservation.STATUT_CHOICES).get(nouveau_statut, nouveau_statut)
         reservation.statut = nouveau_statut
         reservation.save(update_fields=['statut', 'updated_at'])
+        HistoriqueReservation.objects.create(
+            reservation=reservation,
+            action='STATUT',
+            description=f'Statut : {ancien_statut_display} → {nouveau_statut_display}',
+            user=request.user,
+        )
         return Response(ReservationDetailSerializer(reservation, context={'request': request}).data)
+
+    @action(detail=True, methods=['get'], url_path='historique')
+    def historique(self, request, pk=None):
+        reservation = self.get_object()
+        qs = reservation.historique.select_related('user').all()
+        return Response(HistoriqueReservationSerializer(qs, many=True).data)
 
     @action(detail=True, methods=['get'], url_path=r'recu/(?P<versement_id>\d+)')
     def recu(self, request, pk=None, versement_id=None):
@@ -321,6 +362,19 @@ class VersementViewSet(viewsets.ModelViewSet):
         return Versement.objects.select_related(
             'reservation__client', 'reservation__logement', 'created_by'
         ).all()
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        versement = serializer.save()
+        HistoriqueReservation.objects.create(
+            reservation=versement.reservation,
+            action='VERSEMENT',
+            description=f'Versement de {int(versement.montant):,} FCFA ajouté',
+            user=request.user,
+        )
+        headers = self.get_success_headers(serializer.data)
+        return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
 
     def destroy(self, request, *args, **kwargs):
         return Response(

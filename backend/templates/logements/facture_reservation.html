@@ -115,7 +115,7 @@
       <td>{{ reservation.date_depart|date:"d/m/Y" }}</td>
       <td class="right">{{ reservation.nombre_nuits }}</td>
       <td class="right">{{ reservation.prix_nuit_applique|floatformat:0 }}</td>
-      <td class="right"><strong>{{ reservation.montant_total|floatformat:0 }}</strong></td>
+      <td class="right"><strong>{{ reservation.montant_brut|floatformat:0 }}</strong></td>
     </tr>
   </tbody>
 </table>
@@ -124,7 +124,17 @@
   <table>
     <tr>
       <td class="label">Sous-total</td>
-      <td class="val">{{ reservation.montant_total|floatformat:0 }} FCFA</td>
+      <td class="val">{{ reservation.montant_brut|floatformat:0 }} FCFA</td>
+    </tr>
+    {% if reservation.montant_remise %}
+    <tr>
+      <td class="label">Remise accordée</td>
+      <td class="val" style="color:#059669;">− {{ reservation.montant_remise|floatformat:0 }} FCFA</td>
+    </tr>
+    {% endif %}
+    <tr>
+      <td class="label">Total dû</td>
+      <td class="val" style="font-weight:bold;">{{ reservation.montant_total|floatformat:0 }} FCFA</td>
     </tr>
     <tr>
       <td class="label">Total versé</td>

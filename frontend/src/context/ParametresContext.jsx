@@ -7,6 +7,7 @@ export function ParametresProvider({ children }) {
   const [parametres, setParametres] = useState({ nom_entreprise: 'ResidenceApp' })
 
   const reload = () => {
+    if (!localStorage.getItem('access')) return
     getParametres()
       .then(r => setParametres(r.data))
       .catch(() => {})

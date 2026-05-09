@@ -12,6 +12,7 @@ const EMPTY_CLIENT = {
 }
 const EMPTY_RES = {
   logement: '', date_arrivee: today(), date_depart: '', notes: '',
+  remise_type: '', remise_valeur: '',
 }
 
 export default function ReservationModal({ open, onClose, onSaved }) {
@@ -73,7 +74,15 @@ export default function ReservationModal({ open, onClose, onSaved }) {
     const diff = (new Date(form.date_depart) - new Date(form.date_arrivee)) / 86400000
     return diff > 0 ? diff : 0
   }
-  const montantTotal = () => selectedLogement ? (selectedLogement.prix_nuit * nombreNuits()) : 0
+  const montantBrut = () => selectedLogement ? (selectedLogement.prix_nuit * nombreNuits()) : 0
+  const montantRemise = () => {
+    const brut = montantBrut()
+    const val = Number(form.remise_valeur) || 0
+    if (!form.remise_type || !val) return 0
+    if (form.remise_type === 'POURCENTAGE') return Math.round(brut * val / 100)
+    return Math.min(val, brut)
+  }
+  const montantTotal = () => montantBrut() - montantRemise()
 
   const handleSubmit = async () => {
     setLoading(true)
@@ -90,6 +99,8 @@ export default function ReservationModal({ open, onClose, onSaved }) {
         date_arrivee: form.date_arrivee,
         date_depart: form.date_depart,
         notes: form.notes,
+        remise_type: form.remise_type || '',
+        remise_valeur: form.remise_valeur ? Number(form.remise_valeur) : 0,
       })
       toast.success('Réservation créée.')
       onSaved()
@@ -164,13 +175,42 @@ export default function ReservationModal({ open, onClose, onSaved }) {
           </div>
 
           {canNext1 && (
-            <div className="bg-primary-50 border border-primary-200 rounded-lg p-3 text-sm">
-              <div className="flex justify-between">
-                <span className="text-gray-600">{nombreNuits()} nuit(s) × {Number(selectedLogement?.prix_nuit).toLocaleString('fr-FR')} FCFA</span>
-                <span className="font-bold text-primary-700">{montantTotal().toLocaleString('fr-FR')} FCFA</span>
+            <div className="bg-primary-50 border border-primary-200 rounded-lg p-3 text-sm space-y-1">
+              <div className="flex justify-between text-gray-600">
+                <span>{nombreNuits()} nuit(s) × {Number(selectedLogement?.prix_nuit).toLocaleString('fr-FR')} FCFA</span>
+                <span className="font-semibold">{montantBrut().toLocaleString('fr-FR')} FCFA</span>
+              </div>
+              {montantRemise() > 0 && (
+                <div className="flex justify-between text-green-700">
+                  <span>Remise ({form.remise_type === 'POURCENTAGE' ? `${form.remise_valeur}%` : `${Number(form.remise_valeur).toLocaleString('fr-FR')} FCFA`})</span>
+                  <span>− {montantRemise().toLocaleString('fr-FR')} FCFA</span>
+                </div>
+              )}
+              <div className="flex justify-between font-bold text-primary-700 border-t border-primary-200 pt-1">
+                <span>Total à payer</span>
+                <span>{montantTotal().toLocaleString('fr-FR')} FCFA</span>
               </div>
             </div>
           )}
+
+          {/* Remise */}
+          <div>
+            <label className="label">Remise (optionnel)</label>
+            <div className="flex gap-2">
+              <select className="input w-44 text-sm" value={form.remise_type}
+                onChange={e => { set('remise_type', e.target.value); set('remise_valeur', '') }}>
+                <option value="">— Aucune remise —</option>
+                <option value="MONTANT">Montant fixe (FCFA)</option>
+                <option value="POURCENTAGE">Pourcentage (%)</option>
+              </select>
+              {form.remise_type && (
+                <input type="number" min="0" className="input flex-1 text-sm text-right font-mono"
+                  placeholder={form.remise_type === 'POURCENTAGE' ? 'ex: 10' : 'ex: 5000'}
+                  value={form.remise_valeur}
+                  onChange={e => set('remise_valeur', e.target.value)} />
+              )}
+            </div>
+          </div>
 
           <div>
             <label className="label">Notes</label>
@@ -304,7 +344,11 @@ export default function ReservationModal({ open, onClose, onSaved }) {
             <SummaryRow label="Arrivée" value={new Date(form.date_arrivee).toLocaleDateString('fr-FR')} />
             <SummaryRow label="Départ" value={new Date(form.date_depart).toLocaleDateString('fr-FR')} />
             <SummaryRow label="Durée" value={`${nombreNuits()} nuit(s)`} />
-            <SummaryRow label="Montant total" value={<span className="font-bold text-primary-700">{montantTotal().toLocaleString('fr-FR')} FCFA</span>} />
+            <SummaryRow label="Montant brut" value={`${montantBrut().toLocaleString('fr-FR')} FCFA`} />
+            {montantRemise() > 0 && (
+              <SummaryRow label="Remise" value={<span className="text-green-700">− {montantRemise().toLocaleString('fr-FR')} FCFA</span>} />
+            )}
+            <SummaryRow label="Total à payer" value={<span className="font-bold text-primary-700">{montantTotal().toLocaleString('fr-FR')} FCFA</span>} />
             <hr className="my-2" />
             <SummaryRow label="Client" value={
               clientMode === 'search'

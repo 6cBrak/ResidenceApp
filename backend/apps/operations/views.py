@@ -46,11 +46,20 @@ class OperationListCreateView(generics.ListCreateAPIView):
             qs = qs.filter(mois=mois)
         if annee:
             qs = qs.filter(annee=annee)
+        if not self.request.user.is_admin:
+            qs = qs.exclude(categorie__in=Operation.CATEGORIES_ADMIN_ONLY)
         return qs
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+
+        categorie = serializer.validated_data.get('categorie', 'GENERAL')
+        if not request.user.is_admin and categorie in Operation.CATEGORIES_ADMIN_ONLY:
+            return Response(
+                {'detail': 'Vous n\'êtes pas autorisé à créer ce type d\'opération.'},
+                status=status.HTTP_403_FORBIDDEN
+            )
 
         date_op = serializer.validated_data['date_operation']
         mois, annee = date_op.month, date_op.year
@@ -130,7 +139,7 @@ class OperationDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 
 class SoldeView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     def get(self, request):
         mois = request.query_params.get('mois')

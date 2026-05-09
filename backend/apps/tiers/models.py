@@ -4,6 +4,8 @@ from django.conf import settings
 
 class Tiers(models.Model):
     nom = models.CharField(max_length=200, unique=True, verbose_name='Nom')
+    telephone = models.CharField(max_length=30, blank=True, default='', verbose_name='Téléphone')
+    ville = models.CharField(max_length=100, blank=True, default='', verbose_name='Ville')
     is_active = models.BooleanField(default=True, verbose_name='Actif')
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,

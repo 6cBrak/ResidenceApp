@@ -37,3 +37,6 @@ export const getStatsParType = (params = {}) => api.get('/logements/stats-par-ty
 // Versements
 export const getVersements = (params = {}) => api.get('/versements/', { params })
 export const createVersement = (data) => api.post('/versements/', data)
+
+// Historique
+export const getHistoriqueReservation = (id) => api.get(`/reservations/${id}/historique/`)

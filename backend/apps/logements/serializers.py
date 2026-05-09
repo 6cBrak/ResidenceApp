@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import TypeLogement, OptionLogement, Logement, Client, Reservation, Versement
+from .models import TypeLogement, OptionLogement, Logement, Client, Reservation, Versement, HistoriqueReservation
 
 
 class TypeLogementSerializer(serializers.ModelSerializer):
@@ -88,6 +88,8 @@ class ReservationListSerializer(serializers.ModelSerializer):
     type_logement = serializers.CharField(source='logement.type_logement.nom', read_only=True)
     statut_display = serializers.CharField(source='get_statut_display', read_only=True)
     nombre_nuits = serializers.IntegerField(read_only=True)
+    montant_brut = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
+    montant_remise = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
     montant_total = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
     total_verse = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
     reste_a_payer = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
@@ -98,7 +100,8 @@ class ReservationListSerializer(serializers.ModelSerializer):
             'id', 'numero', 'logement', 'logement_nom', 'type_logement',
             'client', 'client_nom',
             'date_arrivee', 'date_depart', 'nombre_nuits',
-            'prix_nuit_applique', 'montant_total',
+            'prix_nuit_applique', 'remise_type', 'remise_valeur',
+            'montant_brut', 'montant_remise', 'montant_total',
             'total_verse', 'reste_a_payer',
             'statut', 'statut_display',
             'created_at',
@@ -111,6 +114,8 @@ class ReservationDetailSerializer(serializers.ModelSerializer):
     versements = VersementSerializer(many=True, read_only=True)
     statut_display = serializers.CharField(source='get_statut_display', read_only=True)
     nombre_nuits = serializers.IntegerField(read_only=True)
+    montant_brut = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
+    montant_remise = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
     montant_total = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
     total_verse = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
     reste_a_payer = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
@@ -123,7 +128,8 @@ class ReservationDetailSerializer(serializers.ModelSerializer):
             'logement', 'logement_detail',
             'client', 'client_detail',
             'date_arrivee', 'date_depart', 'nombre_nuits',
-            'prix_nuit_applique', 'montant_total',
+            'prix_nuit_applique', 'remise_type', 'remise_valeur',
+            'montant_brut', 'montant_remise', 'montant_total',
             'total_verse', 'reste_a_payer',
             'statut', 'statut_display',
             'notes', 'versements',
@@ -166,3 +172,12 @@ class ReservationDetailSerializer(serializers.ModelSerializer):
         validated_data['created_by'] = self.context['request'].user
         validated_data['prix_nuit_applique'] = validated_data['logement'].prix_nuit
         return super().create(validated_data)
+
+
+class HistoriqueReservationSerializer(serializers.ModelSerializer):
+    user_nom = serializers.CharField(source='user.full_name', read_only=True)
+    action_display = serializers.CharField(source='get_action_display', read_only=True)
+
+    class Meta:
+        model = HistoriqueReservation
+        fields = ['id', 'action', 'action_display', 'description', 'user_nom', 'created_at']

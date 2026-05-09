@@ -68,9 +68,22 @@ class Operation(models.Model):
         ('ENTREE', 'Entrée'),
         ('DEPENSE', 'Dépense'),
     ]
+    CATEGORIE_CHOICES = [
+        ('GENERAL', 'Général'),
+        ('LOGEMENT', 'Logement'),
+        ('LOCATION', 'Location voiture'),
+        ('SALAIRE', 'Salaire'),
+        ('AVANCE', 'Avance / Prêt'),
+        ('AUTRE', 'Autre'),
+    ]
+    CATEGORIES_ADMIN_ONLY = ['SALAIRE', 'AVANCE']
 
     date_operation = models.DateField(verbose_name='Date')
     nature = models.CharField(max_length=7, choices=NATURE_CHOICES, verbose_name='Nature')
+    categorie = models.CharField(
+        max_length=20, choices=CATEGORIE_CHOICES,
+        default='GENERAL', verbose_name='Catégorie'
+    )
     tiers = models.ForeignKey(
         'tiers.Tiers',
         on_delete=models.PROTECT,

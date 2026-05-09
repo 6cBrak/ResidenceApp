@@ -155,6 +155,16 @@ class Reservation(models.Model):
         max_digits=12, decimal_places=2,
         verbose_name='Prix/nuit appliqué (FCFA)'
     )
+    remise_type = models.CharField(
+        max_length=15,
+        choices=[('MONTANT', 'Montant fixe (FCFA)'), ('POURCENTAGE', 'Pourcentage (%)')],
+        blank=True, default='', verbose_name='Type de remise'
+    )
+    remise_valeur = models.DecimalField(
+        max_digits=10, decimal_places=2, default=Decimal('0'),
+        validators=[MinValueValidator(Decimal('0'))],
+        verbose_name='Valeur de la remise'
+    )
     statut = models.CharField(
         max_length=20, choices=STATUT_CHOICES,
         default='EN_ATTENTE', verbose_name='Statut'
@@ -183,8 +193,20 @@ class Reservation(models.Model):
         return max((self.date_depart - self.date_arrivee).days, 0)
 
     @property
-    def montant_total(self):
+    def montant_brut(self):
         return self.prix_nuit_applique * self.nombre_nuits
+
+    @property
+    def montant_remise(self):
+        if not self.remise_type or not self.remise_valeur:
+            return Decimal('0')
+        if self.remise_type == 'POURCENTAGE':
+            return (self.montant_brut * self.remise_valeur / 100).quantize(Decimal('1'))
+        return min(self.remise_valeur, self.montant_brut)
+
+    @property
+    def montant_total(self):
+        return self.montant_brut - self.montant_remise
 
     @property
     def total_verse(self):
@@ -295,6 +317,7 @@ class Versement(models.Model):
         op = Operation.objects.create(
             date_operation=self.date_versement,
             nature='ENTREE',
+            categorie='LOGEMENT',
             tiers_libre=f'{tiers_nom} — {self.reservation.numero}',
             montant=self.montant,
             commentaire=(
@@ -323,3 +346,37 @@ class Versement(models.Model):
             op = self._creer_operation_caisse()
             Versement.objects.filter(pk=self.pk).update(operation=op)
             self.operation = op
+
+
+class HistoriqueReservation(models.Model):
+    ACTION_CHOICES = [
+        ('CREATION', 'Création'),
+        ('STATUT', 'Changement de statut'),
+        ('VERSEMENT', 'Versement'),
+        ('MODIFICATION', 'Modification'),
+    ]
+
+    reservation = models.ForeignKey(
+        Reservation,
+        on_delete=models.CASCADE,
+        related_name='historique',
+        verbose_name='Réservation'
+    )
+    action = models.CharField(max_length=20, choices=ACTION_CHOICES, verbose_name='Action')
+    description = models.CharField(max_length=255, verbose_name='Description')
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='historique_reservations',
+        verbose_name='Utilisateur'
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'historique_reservations'
+        verbose_name = 'Historique réservation'
+        verbose_name_plural = 'Historiques réservations'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.reservation.numero} — {self.action}'

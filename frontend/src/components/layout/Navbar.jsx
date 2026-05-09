@@ -52,6 +52,7 @@ export default function Navbar() {
         {navLink('/', 'Journal')}
         {navLink('/tiers', 'Prestataires')}
         {navLink('/logements', 'Logements')}
+        {navLink('/voitures', 'Locations auto')}
         {isAdmin && navLink('/admin/users', 'Utilisateurs')}
         {isAdmin && navLink('/parametres', 'Paramètres')}
       </div>

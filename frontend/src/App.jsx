@@ -10,6 +10,8 @@ import TiersPage from './pages/TiersPage'
 import UsersPage from './pages/UsersPage'
 import LogementsPage from './pages/logements/LogementsPage'
 import ReservationDetailPage from './pages/logements/ReservationDetailPage'
+import VoituresPage from './pages/voitures/VoituresPage'
+import LocationDetailPage from './pages/voitures/LocationDetailPage'
 
 export default function App() {
   return (
@@ -27,6 +29,8 @@ export default function App() {
             <Route path="tiers" element={<TiersPage />} />
             <Route path="logements" element={<LogementsPage />} />
             <Route path="logements/reservations/:id" element={<ReservationDetailPage />} />
+            <Route path="voitures" element={<VoituresPage />} />
+            <Route path="voitures/locations/:id" element={<LocationDetailPage />} />
             <Route path="admin/users" element={<UsersPage />} />
             <Route path="parametres" element={<ParametresPage />} />
           </Route>

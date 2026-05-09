@@ -4,12 +4,22 @@ import Modal from './Modal'
 import { createOperation, updateOperation } from '../../api/operations'
 import { getTiers } from '../../api/tiers'
 import { useDebounce } from '../../hooks/useDebounce'
+import { useAuth } from '../../context/AuthContext'
 
 const today = () => new Date().toISOString().slice(0, 10)
+
+const CATEGORIES = [
+  { value: 'GENERAL', label: 'Général' },
+  { value: 'LOGEMENT', label: 'Logement' },
+  { value: 'SALAIRE', label: 'Salaire' },
+  { value: 'AVANCE', label: 'Avance / Prêt' },
+  { value: 'AUTRE', label: 'Autre' },
+]
 
 const EMPTY = {
   date_operation: today(),
   nature: 'ENTREE',
+  categorie: 'GENERAL',
   tiers: '',
   tiers_libre: '',
   montant: '',
@@ -18,6 +28,7 @@ const EMPTY = {
 
 export default function OperationModal({ open, onClose, operation, onSaved }) {
   const editing = !!operation
+  const { isAdmin } = useAuth()
   const [form, setForm] = useState(EMPTY)
   const [loading, setLoading] = useState(false)
   const [tiersList, setTiersList] = useState([])
@@ -30,6 +41,7 @@ export default function OperationModal({ open, onClose, operation, onSaved }) {
         setForm({
           date_operation: operation.date_operation,
           nature: operation.nature,
+          categorie: operation.categorie || 'GENERAL',
           tiers: operation.tiers || '',
           tiers_libre: operation.tiers_libre || '',
           montant: operation.montant,
@@ -63,6 +75,7 @@ export default function OperationModal({ open, onClose, operation, onSaved }) {
     const payload = {
       date_operation: form.date_operation,
       nature: form.nature,
+      categorie: isAdmin ? form.categorie : 'GENERAL',
       tiers: form.tiers || null,
       tiers_libre: form.tiers ? '' : (form.tiers_libre || tiersQuery),
       montant: form.montant,
@@ -123,6 +136,18 @@ export default function OperationModal({ open, onClose, operation, onSaved }) {
             </select>
           </div>
         </div>
+
+        {/* Catégorie — admin uniquement */}
+        {isAdmin && (
+          <div>
+            <label className="label">Catégorie</label>
+            <select className="input" value={form.categorie} onChange={e => set('categorie', e.target.value)}>
+              {CATEGORIES.map(c => (
+                <option key={c.value} value={c.value}>{c.label}</option>
+              ))}
+            </select>
+          </div>
+        )}
 
         {/* Tiers avec autocomplétion */}
         <div className="relative">

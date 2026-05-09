@@ -93,8 +93,18 @@
 <div class="recap">
   <table>
     <tr>
-      <td class="label">Montant total du séjour</td>
-      <td>{{ reservation.montant_total|floatformat:0 }} FCFA</td>
+      <td class="label">Montant brut du séjour</td>
+      <td>{{ reservation.montant_brut|floatformat:0 }} FCFA</td>
+    </tr>
+    {% if reservation.montant_remise %}
+    <tr>
+      <td class="label">Remise accordée</td>
+      <td style="color:#059669;">− {{ reservation.montant_remise|floatformat:0 }} FCFA</td>
+    </tr>
+    {% endif %}
+    <tr>
+      <td class="label">Montant total dû</td>
+      <td><strong>{{ reservation.montant_total|floatformat:0 }} FCFA</strong></td>
     </tr>
     <tr>
       <td class="label">Total déjà versé</td>

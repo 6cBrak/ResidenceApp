@@ -7,7 +7,7 @@ class TiersSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Tiers
-        fields = ['id', 'nom', 'is_active', 'created_by_name', 'created_at']
+        fields = ['id', 'nom', 'telephone', 'ville', 'is_active', 'created_by_name', 'created_at']
         read_only_fields = ['id', 'created_by_name', 'created_at']
 
     def create(self, validated_data):

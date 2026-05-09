@@ -12,7 +12,7 @@ class OperationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Operation
         fields = [
-            'id', 'date_operation', 'nature', 'tiers', 'tiers_nom', 'tiers_libre',
+            'id', 'date_operation', 'nature', 'categorie', 'tiers', 'tiers_nom', 'tiers_libre',
             'montant', 'commentaire', 'mois', 'annee', 'is_deleted',
             'created_by', 'created_by_name', 'created_at',
             'updated_by', 'updated_by_name', 'updated_at',

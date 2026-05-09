@@ -6,12 +6,14 @@ import {
   getOptionsLogement, createOptionLogement,
   getLogements, createLogement, updateLogement,
 } from '../../api/logements'
+import { useAuth } from '../../context/AuthContext'
 
 const EMPTY_LOGEMENT = { nom: '', type_logement: '', prix_nuit: '', capacite: 1, description: '', options: [] }
 const EMPTY_TYPE = { nom: '', description: '' }
 const EMPTY_OPTION = { nom: '' }
 
 export default function LogementModal({ open, onClose }) {
+  const { isAdmin } = useAuth()
   const [tab, setTab] = useState('logements')
   const [logements, setLogements] = useState([])
   const [types, setTypes] = useState([])
@@ -134,7 +136,7 @@ export default function LogementModal({ open, onClose }) {
       {/* Tab Logements */}
       {tab === 'logements' && (
         <div className="space-y-4">
-          <form onSubmit={handleSaveLogement} className="bg-gray-50 rounded-lg p-3 space-y-3">
+          {isAdmin && <form onSubmit={handleSaveLogement} className="bg-gray-50 rounded-lg p-3 space-y-3">
             <div className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
               {editingLogement ? `Modifier : ${editingLogement.nom}` : 'Nouveau logement'}
             </div>
@@ -196,7 +198,7 @@ export default function LogementModal({ open, onClose }) {
                 {loading ? '…' : editingLogement ? 'Modifier' : 'Ajouter'}
               </button>
             </div>
-          </form>
+          </form>}
 
           <div className="space-y-1 max-h-48 overflow-y-auto">
             {logements.map(l => (
@@ -210,9 +212,11 @@ export default function LogementModal({ open, onClose }) {
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="font-mono text-xs text-primary-700">{fmt(l.prix_nuit)} FCFA/nuit</span>
-                  <button onClick={() => startEditLogement(l)} className="text-xs text-gray-500 hover:text-primary-700">
-                    Modifier
-                  </button>
+                  {isAdmin && (
+                    <button onClick={() => startEditLogement(l)} className="text-xs text-gray-500 hover:text-primary-700">
+                      Modifier
+                    </button>
+                  )}
                 </div>
               </div>
             ))}

@@ -3,6 +3,10 @@ import { downloadFichier } from '../../api/fichiers'
 
 const fmt = v => Number(v).toLocaleString('fr-FR', { minimumFractionDigits: 2 })
 
+const CATEGORIE_LABELS = {
+  LOGEMENT: 'Logement', LOCATION: 'Location voiture', SALAIRE: 'Salaire', AVANCE: 'Avance', AUTRE: 'Autre',
+}
+
 export default function OperationRow({ op, isCloture, onEdit, onDelete, onAttach }) {
   const { isAdmin, user } = useAuth()
   const isEntree = op.nature === 'ENTREE'
@@ -14,10 +18,16 @@ export default function OperationRow({ op, isCloture, onEdit, onDelete, onAttach
       <td className="px-3 py-2 text-center whitespace-nowrap text-gray-600">
         {new Date(op.date_operation + 'T00:00:00').toLocaleDateString('fr-FR')}
       </td>
+      <td className="px-3 py-2 text-center whitespace-nowrap text-gray-400 text-xs">
+        {op.created_at ? new Date(op.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '—'}
+      </td>
       <td className="px-3 py-2 text-center">
         <span className={isEntree ? 'badge-entree' : 'badge-depense'}>
           {isEntree ? 'Entrée' : 'Dépense'}
         </span>
+        {isAdmin && op.categorie && op.categorie !== 'GENERAL' && (
+          <div className="text-xs text-gray-500 mt-0.5">{CATEGORIE_LABELS[op.categorie]}</div>
+        )}
       </td>
       <td className="px-3 py-2 max-w-[160px] truncate" title={op.tiers_nom}>{op.tiers_nom}</td>
       <td className="px-3 py-2 text-right font-mono text-blue-800 font-medium">

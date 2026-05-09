@@ -38,18 +38,17 @@ export default function JournalPage() {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const [opsRes, soldeRes] = await Promise.all([
-        getOperations(mois, annee),
-        getSolde(mois, annee),
-      ])
-      setOperations(opsRes.data.results || opsRes.data)
-      setSolde(soldeRes.data)
+      const promises = [getOperations(mois, annee)]
+      if (isAdmin) promises.push(getSolde(mois, annee))
+      const results = await Promise.all(promises)
+      setOperations(results[0].data.results || results[0].data)
+      if (isAdmin) setSolde(results[1].data)
     } catch {
       toast.error('Erreur de chargement.')
     } finally {
       setLoading(false)
     }
-  }, [mois, annee])
+  }, [mois, annee, isAdmin])
 
   useEffect(() => { load() }, [load])
 
@@ -126,8 +125,8 @@ export default function JournalPage() {
         </div>
       </div>
 
-      {/* Bandeau soldes */}
-      <SoldeBar solde={solde} />
+      {/* Bandeau soldes — admin uniquement */}
+      {isAdmin && <SoldeBar solde={solde} />}
 
       {/* Tableau */}
       <div className="card overflow-hidden">
@@ -136,6 +135,7 @@ export default function JournalPage() {
             <thead>
               <tr className="bg-primary-800 text-white text-xs uppercase tracking-wide">
                 <th className="px-3 py-3 text-center w-24">Date</th>
+                <th className="px-3 py-3 text-center w-16">Heure</th>
                 <th className="px-3 py-3 text-center w-24">Nature</th>
                 <th className="px-3 py-3 text-left">Prestataire / Client</th>
                 <th className="px-3 py-3 text-right w-32">Encaissé (FCFA)</th>
@@ -148,14 +148,14 @@ export default function JournalPage() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="text-center py-12 text-gray-400">
+                  <td colSpan={9} className="text-center py-12 text-gray-400">
                     <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-600 mx-auto mb-2" />
                     Chargement…
                   </td>
                 </tr>
               ) : operations.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="text-center py-12 text-gray-400">
+                  <td colSpan={9} className="text-center py-12 text-gray-400">
                     Aucune opération ce mois.
                     {!solde?.is_cloture && (
                       <button
@@ -180,7 +180,7 @@ export default function JournalPage() {
                 ))
               )}
             </tbody>
-            {operations.length > 0 && (
+            {isAdmin && operations.length > 0 && (
               <tfoot>
                 <tr className="bg-gray-100 font-bold border-t-2 border-gray-300">
                   <td colSpan={3} className="px-3 py-2 text-right text-xs uppercase text-gray-600">Totaux</td>
